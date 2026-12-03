@@ -1,0 +1,16 @@
+name: Vinted Hub - V5 Engine Test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - sniper.py
+      - .github/workflows/sniper-test.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 sniper.py --test
