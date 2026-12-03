@@ -1,0 +1,33 @@
+name: Vinted Hub - V6 Sniper
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: vinted-hub-sniper
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: vars.SNIPER_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: sniper-state.json
+          key: sniper-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            sniper-state-
+      - name: Analyze authorized feed
+        env:
+          AUTHORIZED_FEED_URL: ${{ secrets.AUTHORIZED_FEED_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python3 runner.py
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('sniper-state.json') != ''
+        with:
+          path: sniper-state.json
+          key: sniper-state-${{ github.run_id }}-${{ github.run_attempt }}
