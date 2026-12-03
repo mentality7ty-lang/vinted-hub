@@ -1,0 +1,30 @@
+name: Vinted Hub - Test Discord
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/discord-test.yml'
+permissions: {}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send fictional opportunity
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.parse
+          url = os.environ.get('DISCORD_WEBHOOK_URL', '')
+          p = urllib.parse.urlparse(url)
+          if p.scheme != 'https' or p.hostname not in ('discord.com','discordapp.com') or not p.path.startswith('/api/webhooks/'):
+              raise SystemExit('Secret Discord absent ou invalide')
+          payload = {'username':'Vinted Hub Sniper','allowed_mentions':{'parse':[]},'embeds':[{'title':'TEST FICTIF - Vinted Hub V4','description':'Nike Air Max 95 (exemple, aucune annonce réelle)','color':4255688,'fields':[{'name':'Achat','value':'25 EUR','inline':True},{'name':'Revente estimée','value':'65 EUR','inline':True},{'name':'Frais','value':'5 EUR','inline':True},{'name':'Marge potentielle','value':'35 EUR','inline':True},{'name':'ROI','value':'116,7 %','inline':True}]}]}
+          req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={'Content-Type':'application/json','User-Agent':'VintedHub/1.0'})
+          try:
+              with urllib.request.urlopen(req, timeout=20) as res:
+                  print('Discord HTTP', res.status)
+          except Exception:
+              raise SystemExit('Envoi Discord échoué') from None
+          PY
