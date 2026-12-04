@@ -27,6 +27,8 @@ jobs:
           SNIPER_MAX_BUY: ${{ vars.SNIPER_MAX_BUY || '50' }}
           SNIPER_MIN_MARGIN: ${{ vars.SNIPER_MIN_MARGIN || '15' }}
           AUTHORIZED_FEED_URL: ${{ secrets.AUTHORIZED_FEED_URL }}
+          DISCORD_STATS_WEBHOOK_URL: ${{ secrets.DISCORD_STATS_WEBHOOK_URL }}
+          DISCORD_LOGS_WEBHOOK_URL: ${{ secrets.DISCORD_LOGS_WEBHOOK_URL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python3 runner.py
       - uses: actions/cache/save@v4
