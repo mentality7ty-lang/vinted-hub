@@ -1,0 +1,40 @@
+name: Vinted Hub - V14.5 Discord test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/discord-v145-test.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test engine and three channels
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_STATS_WEBHOOK_URL: ${{ secrets.DISCORD_STATS_WEBHOOK_URL }}
+          DISCORD_LOGS_WEBHOOK_URL: ${{ secrets.DISCORD_LOGS_WEBHOOK_URL }}
+        run: |
+          python3 test_chain.py
+          python3 - <<'PY'
+          import os,json
+          from urllib.parse import urlparse
+          from runner import request, opportunity_payload
+          keys=['DISCORD_WEBHOOK_URL','DISCORD_STATS_WEBHOOK_URL','DISCORD_LOGS_WEBHOOK_URL']
+          hooks=[os.environ[k] for k in keys]
+          for hook in hooks:
+              u=urlparse(hook)
+              assert u.scheme=='https' and u.hostname=='discord.com' and u.path.startswith('/api/webhooks/') and not u.username and not u.password, 'Webhook manquant ou invalide'
+          assert len(set(hooks))==3, 'Webhooks identiques'
+          p=opportunity_payload(dict(name='TEST FICTIF V14.5 - Nike',brand='Nike',buy='25',sell='65',fees='5',margin='35',url='https://www.vinted.fr/items/0'))
+          p['embeds'][0].pop('url',None)
+          p['username']='Vinted Hub TEST V14.5'
+          messages=[p,{'content':'TEST V14.5 — statistiques fictives : 6 lignes, 2 opportunités, 4 ignorées.'},{'content':'TEST V14.5 — journal de diagnostic : aucune panne réelle.'}]
+          for hook,msg in zip(hooks,messages):
+              msg['allowed_mentions']={'parse':[]}
+              request(hook,json.dumps(msg).encode())
+          print('PASS: trois notifications envoyées')
+          PY
