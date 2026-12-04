@@ -1,0 +1,21 @@
+name: Vinted Hub - Ingest security test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/ingest-test.yml
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify unauthorized requests are rejected
+        run: |
+          url=https://chvcdjzsjjctxprazhpa.supabase.co/functions/v1/vinted-ingest
+          status=$(curl --max-time 25 -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '[]' "$url")
+          test "$status" = 401
+          status=$(curl --max-time 25 -sS -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid-test-token' -H 'Content-Type: application/json' -d '[]' "$url")
+          test "$status" = 401
+          echo 'PASS: unauthorized requests rejected'
