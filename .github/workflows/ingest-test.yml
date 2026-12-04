@@ -19,3 +19,23 @@ jobs:
           status=$(curl --max-time 25 -sS -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid-test-token' -H 'Content-Type: application/json' -d '[]' "$url")
           test "$status" = 401
           echo 'PASS: unauthorized requests rejected'
+      - name: Test authenticated ingestion
+        env:
+          VH_INGEST_TOKEN: ${{ secrets.VH_INGEST_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error,time
+          token=os.environ['VH_INGEST_TOKEN']
+          assert len(token)>=32, 'Missing token'
+          url='https://chvcdjzsjjctxprazhpa.supabase.co/functions/v1/vinted-ingest'
+          item={'name':'TEST FICTIF - Nike','brand':'Nike','cat':'Sneakers','url':'https://www.vinted.fr/items/999'+str(time.time_ns()),'buy':25,'sell':65,'fees':5}
+          def send(rows):
+              req=urllib.request.Request(url,data=json.dumps(rows).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req,timeout=25) as r: return json.load(r)
+              except urllib.error.HTTPError as e:
+                  raise RuntimeError('HTTP '+str(e.code)) from None
+          assert send([item,item])=={'received':2,'inserted':1}
+          assert send([item])=={'received':1,'inserted':0}
+          print('PASS: authenticated ingestion and persistent deduplication')
+          PY
