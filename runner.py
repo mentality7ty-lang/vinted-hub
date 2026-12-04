@@ -1,5 +1,5 @@
 import json, os, pathlib, tempfile, urllib.request, urllib.parse
-from sniper import analyze
+from sniper import analyze, normalize_feed
 
 STATE = pathlib.Path("sniper-state.json")
 def save(seen):
@@ -30,11 +30,10 @@ def main():
     raw=request(feed)
     if len(raw)>5000000: raise SystemExit("Flux trop volumineux")
     rows=json.loads(raw)
-    if isinstance(rows,dict): rows=rows.get("items")
-    if not isinstance(rows,list) or len(rows)>5000: raise SystemExit("Format de flux invalide")
+    rows=normalize_feed(rows)
     seen=set(json.loads(STATE.read_text())) if STATE.exists() else set()
     for a in analyze(rows,set(seen))[:10]:
-        payload={"username":"Vinted Hub Sniper","allowed_mentions":{"parse":[]},"embeds":[{"title":a["name"],"url":a["url"],"description":"Achat "+a["buy"]+" € | Revente estimée "+a["sell"]+" € | Frais "+a["fees"]+" € | Marge estimée "+a["margin"]+" €"}]}
+        payload={"username":"Vinted Hub Sniper","allowed_mentions":{"parse":[]},"embeds":[{"title":a["name"],"url":a["url"],"description":"Marque : "+a["brand"]+" | Achat "+a["buy"]+" € | Revente estimée "+a["sell"]+" € | Frais "+a["fees"]+" € | Marge estimée "+a["margin"]+" €"}]}
         request(hook,json.dumps(payload).encode())
         seen.add(a["id"])
         save(seen)
