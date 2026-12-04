@@ -1,4 +1,4 @@
-name: Vinted Hub - V14.5 Discord test
+name: Vinted Hub - V14.5 Discord test (corrected)
 on:
   workflow_dispatch:
   push:
