@@ -1,5 +1,22 @@
 import json, os, pathlib, tempfile, urllib.request, urllib.parse
 from sniper import analyze, normalize_feed
+from decimal import Decimal
+from datetime import datetime, timezone
+
+def opportunity_payload(a):
+    cost=Decimal(a['buy'])+Decimal(a['fees'])
+    roi=f"{Decimal(a['margin'])/cost*100:.1f} %" if cost else 'Non calculable'
+    fields=[{'name':k,'value':v,'inline':True} for k,v in [('Marque',a['brand'][:100]),('Achat',a['buy']+' €'),('Revente estimée',a['sell']+' €'),('Frais estimés',a['fees']+' €'),('Marge estimée',a['margin']+' €'),('ROI estimé',roi)]]
+    return {'username':'Vinted Hub Sniper','allowed_mentions':{'parse':[]},'embeds':[{'title':a['name'],'url':a['url'],'color':0x56edb8,'description':'Marge estimée '+a['margin']+' € — vérifier état, authenticité et prix avant achat.','fields':fields,'timestamp':datetime.now(timezone.utc).isoformat(),'footer':{'text':'Vinted Hub • Estimations non garanties'}}]}
+
+def report(kind, message):
+    print(kind+': '+message)
+    hook=os.getenv('DISCORD_'+kind.upper()+'_WEBHOOK_URL','')
+    if not hook: return
+    u=urllib.parse.urlparse(hook)
+    if u.scheme!='https' or u.hostname!='discord.com' or u.username or u.password or not u.path.startswith('/api/webhooks/'): return
+    try: request(hook,json.dumps({'username':'Vinted Hub '+kind,'content':message,'allowed_mentions':{'parse':[]}}).encode())
+    except Exception: print('Rapport Discord non transmis')
 
 STATE = pathlib.Path("sniper-state.json")
 def save(seen):
@@ -32,11 +49,17 @@ def main():
     rows=json.loads(raw)
     rows=normalize_feed(rows)
     seen=set(json.loads(STATE.read_text())) if STATE.exists() else set()
-    for a in analyze(rows,set(seen))[:10]:
-        payload={"username":"Vinted Hub Sniper","allowed_mentions":{"parse":[]},"embeds":[{"title":a["name"],"url":a["url"],"description":"Marque : "+a["brand"]+" | Achat "+a["buy"]+" € | Revente estimée "+a["sell"]+" € | Frais "+a["fees"]+" € | Marge estimée "+a["margin"]+" €"}]}
+    candidates=analyze(rows,set(seen))
+    sent=0
+    for a in candidates[:10]:
+        payload=opportunity_payload(a)
         request(hook,json.dumps(payload).encode())
         seen.add(a["id"])
         save(seen)
-    print("Analyse terminée")
+        sent+=1
+    report("stats",f"Analyse : {len(rows)} lignes reçues | {len(candidates)} opportunités inédites | {sent} alertes envoyées | {len(rows)-len(candidates)} lignes non retenues (doublons inclus) | {len(candidates)-sent} en attente")
 if __name__=="__main__":
-    main()
+    try: main()
+    except Exception:
+        report("logs","Échec de l’analyse. Consulter GitHub Actions.")
+        raise
