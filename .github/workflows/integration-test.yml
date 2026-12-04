@@ -1,0 +1,19 @@
+name: Vinted Hub - V14.4 Integration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/integration-test.yml
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test chain and send labelled Discord test
+        env:
+          SEND_TEST_DISCORD: 'true'
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python3 test_chain.py
