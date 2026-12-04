@@ -1,0 +1,19 @@
+name: Vinted Hub - Queue core test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - queue_worker.py
+      - .github/workflows/queue-test.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 queue_worker.py
+        env:
+          SNIPER_BRANDS: '*'
+          SNIPER_MAX_BUY: '50'
+          SNIPER_MIN_MARGIN: '15'
