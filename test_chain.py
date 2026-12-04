@@ -13,7 +13,7 @@ def test_chain():
             return json.dumps({"items": rows}).encode()
         sent.append(json.loads(payload))
         return b""
-    with tempfile.TemporaryDirectory() as tmp, patch.object(runner, "STATE", pathlib.Path(tmp)/"state.json"), patch.object(runner, "request", fake_request), patch.dict(os.environ, {"AUTHORIZED_FEED_URL":"https://example.com/feed", "DISCORD_WEBHOOK_URL":"https://discord.com/api/webhooks/test/test", "SNIPER_BRANDS":"*", "SNIPER_MAX_BUY":"50", "SNIPER_MIN_MARGIN":"15"}):
+    with tempfile.TemporaryDirectory() as tmp, patch.object(runner, "STATE", pathlib.Path(tmp)/"state.json"), patch.object(runner, "request", fake_request), patch.dict(os.environ, {"DISCORD_STATS_WEBHOOK_URL":"", "DISCORD_LOGS_WEBHOOK_URL":"", "AUTHORIZED_FEED_URL":"https://example.com/feed", "DISCORD_WEBHOOK_URL":"https://discord.com/api/webhooks/test/test", "SNIPER_BRANDS":"*", "SNIPER_MAX_BUY":"50", "SNIPER_MIN_MARGIN":"15"}):
         runner.main()
         assert len(sent)==2
         assert all("35" in p["embeds"][0]["description"] for p in sent)
