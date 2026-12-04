@@ -23,6 +23,9 @@ jobs:
             sniper-state-
       - name: Analyze authorized feed
         env:
+          SNIPER_BRANDS: ${{ vars.SNIPER_BRANDS || 'Nike,Asics,Jordan' }}
+          SNIPER_MAX_BUY: ${{ vars.SNIPER_MAX_BUY || '50' }}
+          SNIPER_MIN_MARGIN: ${{ vars.SNIPER_MIN_MARGIN || '15' }}
           AUTHORIZED_FEED_URL: ${{ secrets.AUTHORIZED_FEED_URL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python3 runner.py
