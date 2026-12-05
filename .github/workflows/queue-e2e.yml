@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - .github/workflows/queue-e2e.yml
+      - queue_connect.py
 permissions:
   contents: read
 concurrency: queue-e2e
