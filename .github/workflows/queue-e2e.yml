@@ -1,0 +1,23 @@
+name: Vinted Hub - Queue end to end
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/queue-e2e.yml
+permissions:
+  contents: read
+concurrency: queue-e2e
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 queue_connect.py
+        env:
+          VH_WORKER_TOKEN: ${{ secrets.VH_WORKER_TOKEN }}
+          VH_INGEST_TOKEN: ${{ secrets.VH_INGEST_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SNIPER_BRANDS: '*'
+          SNIPER_MAX_BUY: '50'
+          SNIPER_MIN_MARGIN: '15'
