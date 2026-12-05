@@ -2,7 +2,7 @@ import os,json,urllib.request,urllib.error,time
 from queue_worker import process
 BASE="https://chvcdjzsjjctxprazhpa.supabase.co/functions/v1/"
 def call(url,token=None,data=None):
-    headers={"Content-Type":"application/json"}
+    headers={"Content-Type":"application/json","User-Agent":"VintedHub/1.0 (GitHub Actions)"}
     if token: headers["Authorization"]="Bearer "+token
     req=urllib.request.Request(url,headers=headers,data=None if data is None else json.dumps(data).encode())
     try:
